@@ -400,7 +400,7 @@ function pin(){dimE.style.opacity=lk;if(!L0)return;const el=SEC[cur].el,b=secBox
  if(SEC[cur].fs&&!small())el.style.fontSize=clamp(b.w/SEC[cur].fs,.66,1.25)*16+'px';else el.style.fontSize='';
  el.style.transform=lkT===1?`translate(${Math.round(b.x)}px,${Math.round(b.y)}px)`:`matrix(${I((r[0]-a[0])/b.w,1)},${I((r[1]-a[1])/b.w,0)},${I((d[0]-a[0])/b.h,0)},${I((d[1]-a[1])/b.h,1)},${I(a[0],b.x)},${I(a[1],b.y)})`;SEC[cur].draw();}
 function secOpen(id){if(L0)return;last=document.activeElement;cur=id;focus=id;const el=SEC[id].el;el.classList.add('on');el.inert=false;document.body.classList.add('open');tk=null;play(null);if(id==='experience')pickJob(0);else if(id==='about')albumOpen();el.focus({preventScroll:true});}
-function secClose(){if(cur==='about'&&!zoomE.hidden)return unzoom();focus=null;SEC[cur].el.inert=true;still();last&&last.focus&&last.focus({preventScroll:true});}
+function secClose(){if(cur==='experience'&&!look.hidden)return closeLook();if(cur==='about'&&!zoomE.hidden)return unzoom();focus=null;SEC[cur].el.inert=true;still();last&&last.focus&&last.focus({preventScroll:true});}
 
 /* ---- About: the photo album ---- */
 const abP=$$('#about p').map(p=>p.textContent),[fg,dac]=abP[1].split(/(?<=\.) (?=With the)/);
@@ -460,11 +460,16 @@ note.oninput=()=>{stE.textContent='';};
 function stampShot(){lanterns();renderer.initTexture(K.cardP.material.map);K.card.visible=true;snap(mail.getWorldPosition(V()).add(V(0,1.2,0)),0,.5,4);K.card.visible=false;mist.forEach(m=>m.visible=false);const s=snap(V(.1,1.35,-.6),0,.5,9.2,.35);mist.forEach(m=>m.visible=true);const c=cardE.querySelector('canvas');c.width=s.width;c.height=s.height;c.getContext('2d').drawImage(s,0,0);}
 
 /* ---- the laptop ---- */
-const JOBS=$$('#experience .job').map(j=>{const[role,when]=j.querySelector('.m').textContent.split('. ');return{n:j.querySelector('h3').textContent,role,when,p:j.querySelectorAll('p')[1].textContent,li:[...j.querySelectorAll('li')].map(l=>l.textContent)};});
+const JOBS=$$('#experience .job').map(j=>{const[role,when]=j.querySelector('.m').textContent.split('. ');return{n:j.querySelector('h3').textContent,role,when,p:j.querySelectorAll('p')[1].textContent,li:[...j.querySelectorAll('li')].map(l=>l.textContent),site:j.querySelector('.site')?.outerHTML||'',shots:[...j.querySelectorAll('.jobshots img')].map(i=>({src:i.getAttribute('src'),alt:i.alt}))};});
 const AC=['#ffd166','#ff8a5c','#8ab6ff','#7fe0c3'];
-desk.innerHTML=`<header><h2>Experience</h2><button class="x">Close</button></header><div class="files" role="tablist" aria-label="Jobs">${JOBS.map((j,i)=>`<button role="tab" id="jt${i}" aria-controls="jobp" style="--a:${AC[i]}"><b>${j.n}</b><span>${j.when}</span></button>`).join('')}</div><div id="jobp" role="tabpanel" tabindex="0"><canvas aria-hidden="true"></canvas><div class="tx"></div></div>`;
+desk.innerHTML=`<header><h2>Experience</h2><button class="x">Close</button></header><div class="files" role="tablist" aria-label="Jobs">${JOBS.map((j,i)=>`<button role="tab" id="jt${i}" aria-controls="jobp" style="--a:${AC[i]}"><b>${j.n}</b><span>${j.when}</span></button>`).join('')}</div><div id="jobp" role="tabpanel" tabindex="0"><canvas aria-hidden="true"></canvas><div class="shots" hidden></div><div class="tx"></div></div><div class="look" hidden><img alt=""><button>Back to the laptop</button></div>`;
+const look=desk.querySelector('.look');let lookFrom=null;
+function openLook(b,s){lookFrom=b;const i=look.querySelector('img');i.src=s.src;i.alt=s.alt;look.hidden=false;[...desk.children].forEach(e=>{if(e!==look)e.inert=true;});look.querySelector('button').focus({preventScroll:true});}
+function closeLook(){look.hidden=true;[...desk.children].forEach(e=>e.inert=false);lookFrom&&lookFrom.focus({preventScroll:true});}
+look.onclick=e=>{if(e.target.tagName!=='IMG')closeLook();};
 const tabs=[...desk.querySelectorAll('[role=tab]')],jp=$('#jobp'),ac=jp.querySelector('canvas');let jobT=0;
-function pickJob(i){job=i;jobT=performance.now();const j=JOBS[i];tabs.forEach((t,n)=>{t.setAttribute('aria-selected',n===i);t.tabIndex=n===i?0:-1;});jp.setAttribute('aria-labelledby','jt'+i);jp.style.setProperty('--a',AC[i]);jp.querySelector('.tx').innerHTML=`<h3>${j.n}</h3><p class="r">${j.role}</p><p class="s">${j.p}</p>${j.li.length?`<ul>${j.li.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}`;jp.scrollTop=0;}
+function pickJob(i){job=i;jobT=performance.now();const j=JOBS[i];tabs.forEach((t,n)=>{t.setAttribute('aria-selected',n===i);t.tabIndex=n===i?0:-1;});jp.setAttribute('aria-labelledby','jt'+i);jp.style.setProperty('--a',AC[i]);jp.querySelector('.tx').innerHTML=`<h3>${j.n}</h3><p class="r">${j.role}</p><p class="s">${j.p}</p>${j.site}${j.li.length?`<ul>${j.li.map(l=>`<li>${l}</li>`).join('')}</ul>`:''}`;jp.scrollTop=0;
+ const sh=jp.querySelector('.shots'),on=cur==='experience'&&j.shots.length>0;sh.hidden=!on;jp.querySelector('canvas').hidden=on;jp.querySelector('canvas').style.display=on?'none':'';sh.innerHTML='';if(on)j.shots.forEach(s=>{const b=document.createElement('button'),m=new Image();m.src=s.src;m.alt=s.alt;b.append(m);b.setAttribute('aria-label','Enlarge: '+s.alt);b.onclick=()=>openLook(b,s);sh.append(b);});}
 tabs.forEach((t,i)=>{t.onclick=()=>pickJob(i);t.onkeydown=e=>{const n={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i+3,ArrowLeft:i+3,Home:0,End:3}[e.key];if(n===undefined)return;e.preventDefault();pickJob(n%4);tabs[n%4].focus();};});
 desk.querySelector('.x').onclick=()=>close();pickJob(0);
 // one small moving picture per job
